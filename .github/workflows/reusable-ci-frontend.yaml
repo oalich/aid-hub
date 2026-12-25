@@ -30,7 +30,7 @@ jobs:
           node-version: ${{ inputs.node-version }}
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
 
       - name: Run AID doctor preflight
         run: node .ai/hooks/doctor.mjs
