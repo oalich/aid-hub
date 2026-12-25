@@ -1,0 +1,71 @@
+name: Reusable CI — Backend (Java 25 / Spring Boot 4 / Gradle)
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: JDK version (default Java 25 LTS)
+        required: false
+        type: string
+        default: "25"
+      run-integration-tests:
+        description: Execute @Tag("integration") tests in CI
+        required: false
+        type: boolean
+        default: false
+      build-boot-jar:
+        description: Build Spring Boot executable JAR
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for .ai/hooks/doctor.mjs & lock check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run AID doctor preflight
+        run: node .ai/hooks/doctor.mjs
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+          # Do NOT set cache: gradle here; setup-gradle manages caching below.
+
+      - name: Setup Gradle (basic cache provider)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-provider: basic
+
+      - name: Run Gradle harnessCheck (spotless, file sizes, archTest, fastTest)
+        run: ./gradlew harnessCheck --console=plain
+
+      - name: Run CI-only integration tests
+        if: inputs.run-integration-tests
+        run: ./gradlew integrationTest --console=plain
+
+      - name: Build bootJar
+        if: inputs.build-boot-jar
+        run: ./gradlew bootJar -x test --console=plain
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            build/reports/tests/
+            build/test-results/
+          if-no-files-found: ignore

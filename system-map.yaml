@@ -1,0 +1,28 @@
+schema_version: 1
+
+hub:
+  id: aid-hub
+  name: Shop AID Hub
+  path: .
+  constitution: .specify/memory/constitution.md
+  glossary: docs/glossary.md
+  standards_dir: specs/standards
+  capabilities_dir: specs/capabilities
+  contracts_dir: contracts
+  owners:
+    - "@org/arch-stewards"
+    - "@org/platform-engineers"
+    - "@org/domain-owners"
+
+cross_repo_rules:
+  contract_first: true
+  require_contracts_lock: true
+  yaml_extension_only: true
+  no_local_docker: true
+  provider_match_mode_2xx: STRICT
+  consumer_tolerant_reader_2xx: true
+  error_format: rfc-9457-problem-json
+
+# Registered shop backend microservices and frontend widgets.
+# Add entries here as domains/pilots are onboarded (e.g., orders pilot in PILOT_ORDER_STATUS_PLAN.md).
+repositories: []

@@ -1,0 +1,107 @@
+name: Reusable Harness Integrity Gate
+
+on:
+  workflow_call:
+    inputs:
+      repo-profile:
+        description: Repository profile (hub | backend | frontend)
+        required: true
+        type: string
+      extra-protected-regex:
+        description: Optional comma-separated regex patterns for additional protected paths
+        required: false
+        type: string
+        default: ""
+      hub-repository:
+        description: Central AID Hub repository hosting verify-pr-integrity.mjs
+        required: false
+        type: string
+        default: "org/aid-hub"
+      hub-ref:
+        description: Git ref (tag/branch/SHA) for aid-hub tooling
+        required: false
+        type: string
+        default: "main"
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  harness-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target PR repository (with base history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout aid-hub integrity engine (for non-hub callers)
+        if: inputs.repo-profile != 'hub'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.hub-repository }}
+          ref: ${{ inputs.hub-ref }}
+          path: .aid-hub-tooling
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compute changed files, diff, and local lock verification
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO_PROFILE: ${{ inputs.repo-profile }}
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp-integrity
+          git diff --name-only "${BASE_SHA}...${HEAD_SHA}" > .tmp-integrity/changed-files.txt
+          git diff --unified=0 "${BASE_SHA}...${HEAD_SHA}" > .tmp-integrity/pr.diff
+
+          node --input-type=module <<'NODE'
+          import { createHash } from "node:crypto";
+          import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+          const profile = process.env.REPO_PROFILE;
+          const verified = {};
+          if (profile !== "hub" && existsSync("contracts.lock.json")) {
+            const lock = JSON.parse(readFileSync("contracts.lock.json", "utf8"));
+            const contractMap = lock.contracts ?? {};
+            let allContractsOk = Object.keys(contractMap).length > 0;
+            for (const [rel, expectedSha] of Object.entries(contractMap)) {
+              if (!existsSync(rel)) {
+                allContractsOk = false;
+                verified[rel] = false;
+                continue;
+              }
+              const actualSha = createHash("sha256").update(readFileSync(rel)).digest("hex");
+              const ok = actualSha === String(expectedSha).toLowerCase();
+              verified[rel] = ok;
+              if (!ok) allContractsOk = false;
+            }
+            verified["contracts.lock.json"] = allContractsOk;
+          }
+          writeFileSync(".tmp-integrity/verified-contracts.json", JSON.stringify(verified), "utf8");
+          NODE
+
+      - name: Run verify-pr-integrity.mjs
+        shell: bash
+        env:
+          REPO_PROFILE: ${{ inputs.repo-profile }}
+          PR_ACTOR: ${{ github.actor }}
+          PR_IS_BOT: ${{ github.event.sender.type == 'Bot' && 'true' || 'false' }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          EXTRA_PROTECTED_REGEX: ${{ inputs.extra-protected-regex }}
+          CHANGED_FILES_PATH: .tmp-integrity/changed-files.txt
+          DIFF_TEXT_PATH: .tmp-integrity/pr.diff
+        run: |
+          set -euo pipefail
+          export VERIFIED_CONTRACT_FILES_JSON="$(cat .tmp-integrity/verified-contracts.json)"
+          if [[ "${REPO_PROFILE}" == "hub" ]]; then
+            node scripts/verify-pr-integrity.mjs
+          else
+            node .aid-hub-tooling/scripts/verify-pr-integrity.mjs
+          fi

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "subagentStop": [
+      {
+        "type": "command",
+        "bash": "node .ai/hooks/adapter-stop.mjs subagent-stop copilot",
+        "powershell": "node .ai/hooks/adapter-stop.mjs subagent-stop copilot",
+        "timeoutSec": 10
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "node .ai/hooks/adapter-stop.mjs stop copilot",
+        "powershell": "node .ai/hooks/adapter-stop.mjs stop copilot",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

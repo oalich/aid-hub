@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://org.internal/schemas/system-map.schema.json",
+  "title": "AID Shop System Map",
+  "description": "Machine-readable multi-domain topology linking aid-hub and registered service/widget repositories.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "hub", "cross_repo_rules", "repositories"],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "hub": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "path",
+        "constitution",
+        "glossary",
+        "standards_dir",
+        "capabilities_dir",
+        "contracts_dir",
+        "owners"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "constitution": { "type": "string", "minLength": 1 },
+        "glossary": { "type": "string", "minLength": 1 },
+        "standards_dir": { "type": "string", "minLength": 1 },
+        "capabilities_dir": { "type": "string", "minLength": 1 },
+        "contracts_dir": { "type": "string", "minLength": 1 },
+        "owners": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^@[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$" }
+        }
+      }
+    },
+    "cross_repo_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract_first",
+        "require_contracts_lock",
+        "yaml_extension_only",
+        "no_local_docker",
+        "provider_match_mode_2xx",
+        "consumer_tolerant_reader_2xx",
+        "error_format"
+      ],
+      "properties": {
+        "contract_first": { "type": "boolean" },
+        "require_contracts_lock": { "type": "boolean" },
+        "yaml_extension_only": { "type": "boolean" },
+        "no_local_docker": { "type": "boolean" },
+        "provider_match_mode_2xx": { "enum": ["STRICT"] },
+        "consumer_tolerant_reader_2xx": { "type": "boolean" },
+        "error_format": { "const": "rfc-9457-problem-json" }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "domain",
+          "kind",
+          "path",
+          "stack",
+          "verify_command",
+          "provides_contracts",
+          "consumes_contracts"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "domain": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "kind": { "enum": ["backend-service", "frontend-widget"] },
+          "path": { "type": "string", "minLength": 1 },
+          "stack": { "type": "string", "minLength": 1 },
+          "verify_command": { "type": "string", "minLength": 1 },
+          "owners": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^@[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$" }
+          },
+          "provides_contracts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "type", "path"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "type": { "enum": ["openapi", "event", "widget-mount"] },
+                "path": { "type": "string", "minLength": 1 },
+                "golden_master": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "consumes_contracts": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

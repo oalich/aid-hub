@@ -1,0 +1,22 @@
+# Protected AID Hub governance, contracts, specs, multi-tool core, and CI workflows.
+# Evaluated against main branch Rulesets in GitHub Enterprise.
+
+# Default owners for cross-repo specifications, contracts, and ubiquitous language
+/.specify/                   @org/arch-stewards @org/domain-owners
+/specs/                      @org/arch-stewards @org/domain-owners
+/contracts/                  @org/arch-stewards @org/domain-owners
+/docs/glossary.md            @org/domain-owners @org/arch-stewards
+/docs/adr/                   @org/arch-stewards
+/system-map.yaml             @org/arch-stewards @org/platform-engineers
+
+# Platform harness, multi-tool agent/hook core, schemas, scripts, and CI workflows
+/.ai/                        @org/platform-engineers @org/arch-stewards
+/.agents/                    @org/platform-engineers @org/arch-stewards
+/.github/                    @org/platform-engineers @org/arch-stewards
+/.opencode/                  @org/platform-engineers @org/arch-stewards
+/AGENTS.md                   @org/platform-engineers @org/arch-stewards
+/package.json                @org/platform-engineers @org/arch-stewards
+/pnpm-lock.yaml              @org/platform-engineers @org/arch-stewards
+/schemas/                    @org/platform-engineers @org/arch-stewards
+/scripts/                    @org/platform-engineers @org/arch-stewards
+/tests/                      @org/platform-engineers @org/arch-stewards

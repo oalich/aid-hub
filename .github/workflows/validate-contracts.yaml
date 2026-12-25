@@ -1,0 +1,53 @@
+name: Validate Contracts & Hub Integrity
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check zero .yml files policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          YML_FILES="$(find . -name '*.yml' -not -path './.git/*' -not -path './node_modules/*')"
+          if [[ -n "${YML_FILES}" ]]; then
+            echo "Forbidden .yml files found (strictly use .yaml):"
+            echo "${YML_FILES}"
+            exit 1
+          fi
+          echo "[PASS] Zero .yml files found."
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Run unit tests, schema validation, OpenAPI lint & doctor
+        run: |
+          pnpm run verify:contracts
+          if find contracts/openapi -name '*.yaml' | grep -q .; then
+            pnpm run verify:openapi
+          else
+            echo "[INFO] No OpenAPI contracts registered yet; skipping Redocly lint."
+          fi

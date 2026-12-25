@@ -1,0 +1,20 @@
+name: Harness Integrity (aid-hub)
+
+on:
+  pull_request:
+    # Include labeled/unlabeled so adding spec-change / harness-change / dependency-change re-runs this gate.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: harness-integrity-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  integrity:
+    uses: ./.github/workflows/reusable-harness-integrity.yaml
+    with:
+      repo-profile: hub
