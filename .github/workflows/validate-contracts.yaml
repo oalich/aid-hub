@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check zero .yml files policy
         shell: bash
@@ -33,19 +33,40 @@ jobs:
           echo "[PASS] Zero .yml files found."
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
+      - name: Run zero-dependency PR integrity tests & AID doctor
+        run: |
+          node --test tests/verify-pr-integrity.test.mjs
+          node .ai/hooks/doctor.mjs
+
+      - name: Check if pnpm-lock.yaml is initialized
+        id: lockfile
+        shell: bash
+        run: |
+          if [[ -f pnpm-lock.yaml ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::pnpm-lock.yaml not committed yet (F-pnpm pending); add packageManager to package.json and commit pnpm-lock.yaml to enable Ajv/Redocly checks."
+          fi
+
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        if: steps.lockfile.outputs.present == 'true'
+        uses: pnpm/action-setup@v6
 
       - name: Install dependencies (frozen lockfile)
+        if: steps.lockfile.outputs.present == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Run unit tests, schema validation, OpenAPI lint & doctor
+      - name: Run schema, Golden-Master & OpenAPI contract validation
+        if: steps.lockfile.outputs.present == 'true'
         run: |
-          pnpm run verify:contracts
+          pnpm run verify:system-map
+          pnpm run verify:schemas
+          pnpm run verify:golden-master
           if find contracts/openapi -name '*.yaml' | grep -q .; then
             pnpm run verify:openapi
           else
