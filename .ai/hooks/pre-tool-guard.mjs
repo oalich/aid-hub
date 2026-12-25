@@ -1,5 +1,5 @@
 // .ai/hooks/pre-tool-guard.mjs
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateStopGate } from "./gate-core.mjs";
@@ -25,9 +25,11 @@ const BLOCKED_COMMAND_PATTERNS = [
 const ENV_FILE_PATTERN =
   /(^|[\\/ "'])\.env(\.(?!example\b|sample\b|template\b)[\w.-]+)?($|[\s"':,}\]])/i;
 
-// AID/ADLC overlay: write/edit tool matcher and protected governance/oracle paths.
+// AID/ADLC overlay: write/edit tool matcher and non-negotiable safety floor.
+// Additional protected paths are loaded dynamically from .github/CODEOWNERS so
+// local agents and GitHub server-side reviews share one single source of truth.
 const EDIT_TOOL_RX = /(edit|write|replace|patch|create|modify|insert|multiedit)/i;
-const PROTECTED_PATH_PATTERNS = [
+const SAFETY_FLOOR_PATTERNS = [
   /(^|\/)contracts\.lock\.json$/i,
   /(^|\/)contracts\/.+/i,
   /(^|\/)golden-master\/.+\/cases\.json$/i,
@@ -36,16 +38,106 @@ const PROTECTED_PATH_PATTERNS = [
   /(^|\/)arch\/.+/i,
   /(^|\/)\.ai\/hooks\/.+/i,
   /(^|\/)\.agents\/hooks\.json$/i,
+  /(^|\/)\.github\/CODEOWNERS$/i,
   /(^|\/)\.github\/hooks\/.+/i,
   /(^|\/)\.github\/workflows\/.+/i,
   /(^|\/)\.opencode\/plugins\/.+/i,
 ];
 
-function isProtectedWritePath(relPath) {
-  return PROTECTED_PATH_PATTERNS.some((rx) => rx.test(relPath));
+function escapeRegexChar(ch) {
+  return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function evaluateToolCall({ toolName = "", command = "", filePath = "" }) {
+function codeownersGlobToRegex(rawPattern) {
+  let pattern = String(rawPattern || "").trim();
+  if (!pattern || pattern === "*") return null;
+
+  const anchored = pattern.startsWith("/");
+  if (anchored) pattern = pattern.slice(1);
+
+  const isDir = pattern.endsWith("/");
+  if (isDir) pattern = pattern.slice(0, -1);
+
+  let rx = "";
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i];
+    if (ch === "*" && pattern[i + 1] === "*") {
+      rx += ".*";
+      i += 1;
+      if (pattern[i + 1] === "/") {
+        rx += "/?";
+        i += 1;
+      }
+    } else if (ch === "*") {
+      rx += "[^/]*";
+    } else if (ch === "?") {
+      rx += "[^/]";
+    } else {
+      rx += escapeRegexChar(ch);
+    }
+  }
+
+  const prefix = anchored ? "^" : "(^|/)";
+  const suffix = isDir ? "(/.*)?$" : "(/.*)?$";
+  return new RegExp(`${prefix}${rx}${suffix}`, "i");
+}
+
+export function parseCodeownersPatterns(codeownersText = "") {
+  const patterns = [];
+  for (const rawLine of String(codeownersText || "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const token = line.split(/\s+/)[0];
+    if (!token || token === "*") continue;
+    const rx = codeownersGlobToRegex(token);
+    if (rx) patterns.push({ pattern: token, rx });
+  }
+  return patterns;
+}
+
+function loadCodeownersPatterns(repoRoot = REPO_ROOT) {
+  const candidates = [
+    path.join(repoRoot, ".github", "CODEOWNERS"),
+    path.join(repoRoot, "CODEOWNERS"),
+    path.join(repoRoot, "docs", "CODEOWNERS"),
+  ];
+  for (const file of candidates) {
+    if (existsSync(file)) {
+      try {
+        return parseCodeownersPatterns(readFileSync(file, "utf8"));
+      } catch {
+        return [];
+      }
+    }
+  }
+  return [];
+}
+
+function matchProtectedWritePath(relPath, codeownersText) {
+  const coPatterns =
+    codeownersText !== undefined
+      ? parseCodeownersPatterns(codeownersText)
+      : loadCodeownersPatterns();
+
+  for (const entry of coPatterns) {
+    if (entry.rx.test(relPath)) {
+      return `CODEOWNERS rule "${entry.pattern}"`;
+    }
+  }
+  for (const rx of SAFETY_FLOOR_PATTERNS) {
+    if (rx.test(relPath)) {
+      return `AID safety floor (${rx})`;
+    }
+  }
+  return null;
+}
+
+export function evaluateToolCall({
+  toolName = "",
+  command = "",
+  filePath = "",
+  codeownersText = undefined,
+}) {
   const normalizedPath = String(filePath || "").replace(/\\/g, "/");
   const relPath = normalizedPath
     ? path
@@ -66,18 +158,20 @@ export function evaluateToolCall({ toolName = "", command = "", filePath = "" })
     };
   }
 
-  // 2. AID/ADLC overlay: protect locked contracts, oracles, dependencies, and harness files from agent writes
+  // 2. AID/ADLC overlay: protect .github/CODEOWNERS entries + safety floor from agent writes
   if (
     process.env.AID_ALLOW_PROTECTED_EDITS !== "1" &&
     relPath &&
     !relPath.startsWith("..") &&
-    EDIT_TOOL_RX.test(String(toolName)) &&
-    isProtectedWritePath(relPath)
+    EDIT_TOOL_RX.test(String(toolName))
   ) {
-    return {
-      allow: false,
-      reason: `Protected AID/ADLC path blocked from agent edits ("${relPath}" in tool "${toolName}"). Update via approved human governance flow (or set AID_ALLOW_PROTECTED_EDITS=1 explicitly).`,
-    };
+    const hit = matchProtectedWritePath(relPath, codeownersText);
+    if (hit) {
+      return {
+        allow: false,
+        reason: `Protected path blocked from agent edits by ${hit} ("${relPath}" in tool "${toolName}"). Update via approved human governance flow (or set AID_ALLOW_PROTECTED_EDITS=1 explicitly).`,
+      };
+    }
   }
 
   // 3. Protect against destructive shell commands

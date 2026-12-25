@@ -43,23 +43,34 @@ This handbook defines how our shop engineering teams run **AID (AI-Native Develo
 2. **System invariant & "why"** → `.specify/memory/constitution.md` (< 80 lines) or `docs/adr/`.
 3. **Non-enforceable guidance & LLM version blindspots** → `AGENTS.md` (< 60 lines) + 3-line `.github/instructions/*.instructions.md` bridges.
 
-## 7. File Synchronization Matrix
+## 7. Git-Host & Tool Portability Split
+| Layer | Files / Folders | Portability |
+| :--- | :--- | :--- |
+| **Tool- & host-agnostic core** | `AGENTS.md`, `.ai/`, `.specify/`, `specs/`, `contracts/`, `docs/`, `system-map.yaml`, `schemas/`, `scripts/{import-agent-setup,sync-hub-assets,validate-*,verify-pr-integrity}.*`, `tests/` | Works on any Git host and any coding tool |
+| **GitHub platform layer** | `.github/CODEOWNERS`, `.github/dependabot.yaml`, `.github/workflows/*.yaml`, `scripts/mine-harness-inputs.*` (`gh` CLI) | Requires GitHub (swappable if leaving GitHub) |
+| **Google Antigravity adapter** | `.agents/hooks.json`, `.agents/agents/*.md` *(plus `.agents/skills/` multi-tool standard)* | Antigravity only |
+| **GitHub Copilot adapter** | `.github/agents/*.agent.md`, `.github/hooks/*.json`, `.github/instructions/*.instructions.md` | Copilot only |
+| **OpenCode adapter** | `.opencode/agents/*.md`, `.opencode/plugins/repo-hooks.ts`, `.opencode/tsconfig.json` | OpenCode only |
+
+> **Single Source of Truth for Protected Paths:** `CODEOWNERS` stays at `.github/CODEOWNERS` because GitHub only parses it there (or `/CODEOWNERS`, `docs/CODEOWNERS`). Locally, `.ai/hooks/pre-tool-guard.mjs` parses `.github/CODEOWNERS` directly (plus a non-negotiable safety floor), so local agents and GitHub PR reviews enforce the same protected paths automatically.
+
+## 8. File Synchronization Matrix
 | Change | Must Also Update |
 | :--- | :--- |
-| Add/rename a protected file or folder | `CODEOWNERS` + `scripts/verify-pr-integrity.mjs` + `.ai/hooks/pre-tool-guard.mjs` + `tests/verify-pr-integrity.test.mjs` |
+| Add/rename a protected file or folder | `.github/CODEOWNERS` (auto-read by `pre-tool-guard.mjs` locally!) + `scripts/verify-pr-integrity.mjs` + `tests/*.test.mjs` |
 | Change canonical `.ai/`, `.agents/`, `.github/{agents,hooks}/`, `.opencode/`, `.specify/` | Run `scripts/sync-hub-assets` into affected product repos (updates `contracts.lock.json`) |
 | Pull upstream `AID-multi-agent-setup` fix | Run `scripts/import-agent-setup.{ps1,sh}`, check `[KEEP-OVERLAY]`, run `node .ai/hooks/doctor.mjs` |
 | Add/update a cross-repo contract or `cases.json` | Update `system-map.yaml`, run `pnpm run verify:contracts`, tag `contracts-vX.Y.Z`, sync product repos |
 | Add a required CI job | Update `main` Branch Rulesets in GitHub Enterprise |
 
-## 8. Measurable AID KPIs
+## 9. Measurable AID KPIs
 - **First-Pass Gate Rate:** % of agent PRs passing local + CI gates on first attempt.
 - **Mean Self-Healing Loops to Green:** Average `REVISE_CODE` / gate-repair iterations per task.
 - **Harness Escape Rate:** Defects caught in human review or production that no gate detected.
 - **Manual Edit Exception Rate:** Emergency human production code patches logged in `docs/failures/`.
 - **Local Verify Duration:** Target **< 2 minutes** (zero Docker).
 
-## 9. Anti-Patterns to Reject
+## 10. Anti-Patterns to Reject
 - **Vibe-Coding / Unspecified Prompts** — skipping specs & Human Plan-Gate.
 - **Fox in the Henhouse** — agents modifying `cases.json`, assertions, or linter configs to turn red builds green.
 - **Context Bloat** — dumping style guides into giant `AGENTS.md` files instead of automated gates.
@@ -67,7 +78,7 @@ This handbook defines how our shop engineering teams run **AID (AI-Native Develo
 - **Double AI Telephone Game** — bloated multi-agent chains beyond `researcher` → `spec-planner` → `implementer` → `adversarial-reviewer`.
 - **Dual Memory Truth** — adding an agent-writable `.ai/memory/` store competing with `.specify/` and `docs/adr/`.
 
-## 10. Scaling Path (When Shop Grows Past Pilot Repos)
+## 11. Scaling Path (When Shop Grows Past Pilot Repos)
 1. Start with local `gradle/harness.gradle.kts`, repo lint/bundle configs, and reusable CI workflows in `aid-hub`.
 2. Once stable across 3+ services/widgets, extract shared backend gates into a versioned Gradle Convention Plugin (`com.org.platform.spring-harness`) and frontend gates into an internal npm package (`@org/widget-harness`).
 3. Enforce `main` Rulesets and required status checks centrally via GitHub Enterprise Organization Rulesets.

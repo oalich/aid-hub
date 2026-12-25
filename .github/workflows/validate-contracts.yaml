@@ -39,7 +39,7 @@ jobs:
 
       - name: Run zero-dependency PR integrity tests & AID doctor
         run: |
-          node --test tests/verify-pr-integrity.test.mjs
+          node --test tests/verify-pr-integrity.test.mjs tests/pre-tool-guard.test.mjs
           node .ai/hooks/doctor.mjs
 
       - name: Check if pnpm-lock.yaml is initialized

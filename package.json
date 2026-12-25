@@ -12,9 +12,9 @@
     "verify:openapi": "redocly lint contracts/openapi/**/*.yaml",
     "verify:schemas": "ajv compile --spec=draft2020 -c ajv-formats -s schemas/system-map.schema.json",
     "verify:golden-master": "node scripts/validate-golden-master.mjs",
-    "test:integrity": "node --test tests/verify-pr-integrity.test.mjs",
+    "test:integrity": "node --test tests/verify-pr-integrity.test.mjs tests/pre-tool-guard.test.mjs",
     "doctor": "node .ai/hooks/doctor.mjs",
-    "verify:contracts": "node --test tests/verify-pr-integrity.test.mjs && node scripts/validate-system-map.mjs && ajv compile --spec=draft2020 -c ajv-formats -s schemas/system-map.schema.json && node scripts/validate-golden-master.mjs && node .ai/hooks/doctor.mjs"
+    "verify:contracts": "node --test tests/verify-pr-integrity.test.mjs tests/pre-tool-guard.test.mjs && node scripts/validate-system-map.mjs && ajv compile --spec=draft2020 -c ajv-formats -s schemas/system-map.schema.json && node scripts/validate-golden-master.mjs && node .ai/hooks/doctor.mjs"
   },
   "devDependencies": {
     "@redocly/cli": "2.99.0",
