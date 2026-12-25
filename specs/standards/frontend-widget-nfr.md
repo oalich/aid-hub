@@ -1,7 +1,7 @@
 # Standing NFR Specification — Frontend Micro-Frontend Widgets
 
 - **ID:** `NFR-FE-001`
-- **Applies To:** Every shop frontend micro-frontend widget (Node `>= 22`, `pnpm`, TypeScript `strict`, React, Vite IIFE)
+- **Applies To:** Every shop frontend micro-frontend widget (Node 26 LTS, `pnpm`, TypeScript `strict`, React, Vite IIFE)
 - **Status:** `Active Baseline`
 - **Owner:** `@org/arch-stewards` & `@org/platform-engineers`
 
@@ -9,7 +9,7 @@
 
 | ID | Category | Requirement | Enforcing Gate / Harness |
 | :--- | :--- | :--- | :--- |
-| **FE-01** | Toolchain & Lockfile | Node `>= 22` LTS (Node 24 LTS supported), pinned `pnpm` (`packageManager`), `--frozen-lockfile` in CI, zero unpinned `latest` deps. | `package.json`, `reusable-ci-frontend.yaml`, `verify-pr-integrity.mjs` |
+| **FE-01** | Toolchain & Lockfile | Node 26 Active LTS (`engines.node >= 26`), pinned `pnpm` (`packageManager`), `--frozen-lockfile` in CI, zero unpinned `latest` deps. | `package.json`, `reusable-ci-frontend.yaml`, `verify-pr-integrity.mjs` |
 | **FE-02** | Type Safety & Lint | TypeScript `strict: true` (zero `any`), ESLint 9+ Flat Config (`--max-warnings 0`, `import type`), code files in `src/**/*.{ts,tsx}` ≤ **350 code lines** (blank/comment lines and `**/*.test.{ts,tsx}` excluded). | `typecheck`, `eslint . --max-warnings 0` |
 | **FE-03** | Module Boundaries | Zero circular dependencies; `src/api/` never imports `src/features/` or `src/widget/`; cross-feature imports go strictly through feature `index.ts`. | `dependency-cruiser` (`.dependency-cruiser.cjs`) |
 | **FE-04** | Single-File IIFE Bundle | Emit a single self-contained IIFE bundle (`cssCodeSplit: false`, `assetsInlineLimit: 0`, `inlineDynamicImports: true`, `process.env.NODE_ENV` defined) with zero accidental ESM `export` statements in `dist/`. | `vite.config.ts`, `scripts/check-widget-bundle.mjs` |

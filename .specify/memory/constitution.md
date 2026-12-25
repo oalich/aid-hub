@@ -15,7 +15,7 @@
 
 ## 3. Approved Stack Baselines (Explicitly Pinned, Never `"latest"`)
 - **Backend Microservices:** Java 25 LTS toolchain (no preview features), Gradle Kotlin DSL (`*.gradle.kts`), `gradle.properties` forcing UTF-8, pinned Spring Boot 4.x (`gradle/libs.versions.toml`), Jackson 3 (`tools.jackson.*` / `JsonMapper`; forbid `com.fasterxml.jackson.*`), JSpecify nullability, `RestClient`/`@HttpExchange`, `@MockitoBean`, RFC 9457 `ProblemDetail` for HTTP errors.
-- **Frontend Widgets:** Node `>= 22` LTS, `pnpm` (`--frozen-lockfile`), TypeScript `strict: true` (zero `any`), ESLint 9+ Flat Config (`--max-warnings 0`), `dependency-cruiser`, single-file IIFE bundle, Shadow DOM isolation, zero bundled fonts, ShadowRoot modal portals, `cspNonce` fallback support, `AbortController` cleanup on unmount.
+- **Frontend Widgets:** Node 26 LTS, `pnpm` (`--frozen-lockfile`), TypeScript `strict: true` (zero `any`), ESLint 9+ Flat Config (`--max-warnings 0`), `dependency-cruiser`, single-file IIFE bundle, Shadow DOM isolation, zero bundled fonts, ShadowRoot modal portals, `cspNonce` fallback support, `AbortController` cleanup on unmount.
 - **Governance Formatting:** Strictly `.yaml` file extension (never `.yml`).
 
 ## 4. Architecture & Verification Invariants

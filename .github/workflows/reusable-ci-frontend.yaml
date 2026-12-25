@@ -4,10 +4,10 @@ on:
   workflow_call:
     inputs:
       node-version:
-        description: Node.js LTS version (>= 22)
+        description: Node.js Active LTS version
         required: false
         type: string
-        default: "22"
+        default: "26"
       run-e2e:
         description: Execute Playwright Chromium hostile-CSS smoke suite
         required: false

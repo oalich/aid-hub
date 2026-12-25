@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Central AI-Native Development (AID) hub for multi-domain shop contracts, Standing NFRs, multi-tool agent/hook core, and reusable CI workflows.",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "verify:system-map": "node scripts/validate-system-map.mjs",
