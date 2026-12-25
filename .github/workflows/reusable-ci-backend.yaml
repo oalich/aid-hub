@@ -45,7 +45,7 @@ jobs:
           # Do NOT set cache: gradle here; setup-gradle manages caching below.
 
       - name: Setup Gradle (basic cache provider)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           cache-provider: basic
 
